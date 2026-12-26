@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Gundu Labs
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Arabic preview
+
+on:
+  push:
+    branches:
+      - "ci-test"
+
+permissions:
+  contents: read
+
+jobs:
+  gui:
+    name: Build gaze-gui for Fedora 44
+    runs-on: ubuntu-latest
+    container: fedora:44
+    steps:
+      - name: Install dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git tar gcc gcc-c++ rust cargo clang clang-devel gettext \
+            opencv-devel libv4l-devel pam-devel tpm2-tss-devel openssl-devel cmake \
+            gtk4-devel libadwaita-devel gstreamer1-devel gstreamer1-plugins-base-devel
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo build --release --locked -p gaze-gui
+      - run: |
+          mkdir -p out
+          cp target/release/gaze-gui out/
+          strip out/gaze-gui
+          ldd out/gaze-gui | grep -i 'opencv\|not found' || true
+          (cd out && sha256sum gaze-gui)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gaze-gui-arabic
+          path: out/gaze-gui
+          retention-days: 7
